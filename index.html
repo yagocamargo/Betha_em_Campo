@@ -1,0 +1,337 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<title>Painel de Curadoria de Temas — Betha em Campo</title>
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.5.0/dist/chart.umd.js" integrity="sha384-iU8HYtnGQ8Cy4zl7gbNMOhsDTTKX02BTXptVP/vqAWIaTfM7isw76iyZCsjL2eVi" crossorigin="anonymous"></script>
+<style>
+  :root { color-scheme: light; }
+  * { box-sizing: border-box; }
+  body {
+    background: #f5f6f8;
+    color: #1c1f26;
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    margin: 0;
+    padding: 28px 32px 48px;
+  }
+  h1 { font-size: 24px; margin: 0 0 4px; }
+  .subtitle { color: #6b7280; font-size: 13.5px; margin-bottom: 6px; }
+  .updated { color: #9ca3af; font-size: 12px; margin-bottom: 20px; }
+  .methodology {
+    background: #eef3fb;
+    border: 1px solid #cfe0f5;
+    border-radius: 10px;
+    padding: 14px 18px;
+    font-size: 13px;
+    color: #2b3a52;
+    margin-bottom: 24px;
+    line-height: 1.55;
+  }
+  .methodology b { color: #10233f; }
+  .kpis {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
+    gap: 12px;
+    margin-bottom: 26px;
+  }
+  .kpi {
+    background: #ffffff;
+    border: 1px solid #e5e7eb;
+    border-radius: 12px;
+    padding: 14px 16px;
+    box-shadow: 0 1px 2px rgba(0,0,0,0.03);
+  }
+  .kpi .value { font-size: 24px; font-weight: 700; color: #10233f; }
+  .kpi .label { font-size: 12px; color: #6b7280; margin-top: 4px; }
+  .grid { display: grid; grid-template-columns: 1.3fr 1fr; gap: 18px; margin-bottom: 20px; }
+  @media (max-width: 980px) { .grid { grid-template-columns: 1fr; } }
+  .card {
+    background: #ffffff;
+    border: 1px solid #e5e7eb;
+    border-radius: 14px;
+    padding: 18px 20px;
+    box-shadow: 0 1px 2px rgba(0,0,0,0.03);
+  }
+  .card h2 { font-size: 15px; margin: 0 0 12px; display: flex; align-items: center; gap: 8px; color: #10233f; }
+  .card h2 .tag {
+    font-size: 10px; background: #eef2f8; color: #4a5b7a; padding: 2px 7px; border-radius: 5px;
+    font-weight: 600; text-transform: uppercase; letter-spacing: 0.3px;
+  }
+  table { width: 100%; border-collapse: collapse; font-size: 12.5px; }
+  th, td { text-align: left; padding: 6px 8px; border-bottom: 1px solid #eef0f3; }
+  th { color: #9ca3af; font-weight: 600; font-size: 11px; text-transform: uppercase; letter-spacing: 0.3px; }
+  tr:hover td { background: #f8f9fb; }
+  td.num { text-align: right; font-variant-numeric: tabular-nums; }
+  .chart-box { position: relative; height: 320px; }
+  .theme-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 12px; }
+  .theme-card { background: #f9fafb; border: 1px solid #edeef1; border-radius: 10px; padding: 13px 15px; }
+  .theme-card h3 { margin: 0 0 9px; font-size: 13.5px; color: #10233f; }
+  .tag-cloud { display: flex; flex-wrap: wrap; gap: 6px; }
+  .word { background: #eef2f8; color: #33425f; font-size: 11.5px; padding: 3px 9px; border-radius: 12px; }
+  footer { margin-top: 30px; color: #9ca3af; font-size: 11.5px; line-height: 1.6; border-top: 1px solid #e5e7eb; padding-top: 14px; }
+
+  .capacitacao-note { font-size: 13px; color: #4b5568; margin-bottom: 16px; line-height: 1.5; }
+  .capacitacao-group { margin-bottom: 18px; }
+  .capacitacao-group h3 { font-size: 13px; text-transform: uppercase; letter-spacing: 0.4px; color: #6b7280; margin: 0 0 10px; }
+  .tema-card {
+    background: #ffffff; border: 1px solid #e5e7eb; border-radius: 12px;
+    padding: 14px 16px; margin-bottom: 10px;
+  }
+  .tema-card.cross { border-left: 4px solid #f0704a; }
+  .tema-card.especifico { border-left: 4px solid #4a9df0; }
+  .tema-head { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; flex-wrap: wrap; }
+  .tema-nome { font-size: 14px; font-weight: 700; color: #10233f; }
+  .tema-badge {
+    font-size: 10px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.3px;
+    padding: 2px 8px; border-radius: 6px; flex-shrink: 0;
+  }
+  .tema-badge.cross { background: #fde9e1; color: #b8481f; }
+  .tema-badge.especifico { background: #e3f0fd; color: #1f5f9e; }
+  .tema-desc { font-size: 12.5px; color: #4b5568; margin: 6px 0 8px; line-height: 1.5; }
+  .tema-sistemas { display: flex; flex-wrap: wrap; gap: 5px; margin-bottom: 8px; }
+  .sis-chip { background: #f3f4f6; color: #374151; font-size: 11px; padding: 2px 8px; border-radius: 10px; }
+  .tema-evid { font-size: 11.5px; color: #9ca3af; margin-bottom: 6px; }
+  .tema-exemplos { font-size: 11.5px; color: #6b7280; }
+  .tema-exemplos ul { margin: 4px 0 0; padding-left: 16px; }
+  .tema-exemplos li { margin-bottom: 2px; }
+</style>
+</head>
+<body>
+
+<h1>Painel de Curadoria de Temas — Betha em Campo</h1>
+<div class="subtitle">Chamados de atendimento Betha (Jira) — resolvidos desde setembro/2025 — insumo para escolha de temas do projeto</div>
+<div class="updated" id="updatedAt">Última atualização: 20/07/2026</div>
+
+<div class="methodology">
+  <b>Metodologia:</b> universo de <b id="totalUniverso">~92.500</b> chamados resolvidos desde 01/09/2025 (JQL: resolvidos, tipos operacionais/implantação excluídos, carteiras SC/MG, Parceiro de Negócios, Médias Contas, SC/SP e Pequenas Contas, equipe Revenda excluída).
+  Para não sobrecarregar o Jira, os números de <b>Sistema, UF, Município, Resolução e Funcionalidade</b> vêm de uma <b>amostra estratificada no tempo de <span id="tamAmostra">2.500</span> chamados</b> (25 blocos de 100, distribuídos uniformemente entre set/2025 e hoje) — tratar como <b>estimativa</b>, não contagem exata. Como o campo "Funcionalidade" só é preenchido em ~<span id="pctFuncPreenchida">21</span>% dos chamados, os "temas recorrentes" por sistema foram extraídos por frequência de palavras-chave nos títulos dos chamados. Este painel é atualizado automaticamente a cada 15 dias.
+</div>
+
+<div class="kpis">
+  <div class="kpi"><div class="value" id="kpiUniverso">~92.500</div><div class="label">Chamados no universo (set/2025–hoje, resolvidos)</div></div>
+  <div class="kpi"><div class="value" id="kpiAmostra">2.500</div><div class="label">Chamados na amostra analisada</div></div>
+  <div class="kpi"><div class="value" id="kpiSistemas">58</div><div class="label">Sistemas distintos identificados</div></div>
+  <div class="kpi"><div class="value" id="kpiFunc">21%</div><div class="label">Chamados com Funcionalidade preenchida</div></div>
+  <div class="kpi"><div class="value" id="kpiSuporte">56%</div><div class="label">Resolvidos direto no suporte (1ª linha)</div></div>
+</div>
+
+<div class="grid">
+  <div class="card">
+    <h2>Chamados por Sistema <span class="tag">Top 15 · amostra</span></h2>
+    <div class="chart-box"><canvas id="chartSistema"></canvas></div>
+  </div>
+  <div class="card">
+    <h2>Chamados por Estado (UF) <span class="tag">amostra</span></h2>
+    <div class="chart-box"><canvas id="chartUF"></canvas></div>
+  </div>
+</div>
+
+<div class="grid">
+  <div class="card">
+    <h2>Como os chamados são resolvidos <span class="tag">amostra</span></h2>
+    <div class="chart-box"><canvas id="chartResolution"></canvas></div>
+  </div>
+  <div class="card">
+    <h2>Top 25 Municípios por volume <span class="tag">amostra</span></h2>
+    <table>
+      <thead><tr><th>#</th><th>Município</th><th class="num">Chamados</th><th class="num">%</th></tr></thead>
+      <tbody id="tblMunicipios"></tbody>
+    </table>
+  </div>
+</div>
+
+<div class="card" style="margin-bottom:20px;">
+  <h2>Temas recorrentes por sistema <span class="tag">palavras-chave mais frequentes nos títulos · top 8 sistemas</span></h2>
+  <div class="theme-grid" id="themeGrid"></div>
+</div>
+
+<div class="card">
+  <h2>Funcionalidades mais citadas <span class="tag">quando o campo está preenchido (~21% dos chamados)</span></h2>
+  <table>
+    <thead><tr><th>#</th><th>Funcionalidade</th><th class="num">Chamados (amostra)</th></tr></thead>
+    <tbody id="tblFuncionalidade"></tbody>
+  </table>
+</div>
+
+<div class="card" style="margin-top:20px;">
+  <h2>Temas candidatos para o evento de capacitação <span class="tag">leitura de descrições completas · 10 sistemas</span></h2>
+  <div class="capacitacao-note">
+    Análise qualitativa lendo a <b>descrição completa</b> (não só o título) de ~500 chamados resolvidos, distribuídos entre os 10 sistemas com mais volume, cruzando com o campo Funcionalidade quando preenchido.
+    Temas marcados como <b>cross-sistema</b> aparecem em múltiplos sistemas com o mesmo padrão de problema — bons candidatos a uma trilha ampla/transversal no evento. Os <b>específicos</b> ficam concentrados em um único sistema — melhor como capacitação direcionada por produto.
+  </div>
+  <div class="capacitacao-group">
+    <h3>Cross-sistema (transversais)</h3>
+    <div id="temasCross"></div>
+  </div>
+  <div class="capacitacao-group">
+    <h3>Específicos por sistema</h3>
+    <div id="temasEspecificos"></div>
+  </div>
+</div>
+
+<footer>
+  Fonte: Jira (conector jira-atendimento). JQL: resolution != Unresolved AND issuetype not in (Implantação, Acompanhamento de implantação, Análise de edital, Planejamento de implantação, Migração de dados, Homologação de implantação, Configuração de implantação, Treinamento de implantação, Deslocamento, Contato, Melhoria) AND "Portfólio de Atendimento" in (Portfólio SC/MG, Parceiro de Negócios, Portfólio Médias Contas, Portfólio SC/SP, Portfólio Pequenas Contas) AND issuetype not in subTaskIssueTypes() AND "Equipe responsável" not in (Revenda) AND createdDate &gt;= 2025-09-01.<br>
+  Atualizado automaticamente a cada 15 dias. Como é uma amostra, use os percentuais como direção/priorização — para decisões finais de tema, valide com contagem exata pontual os 3-5 sistemas/funcionalidades priorizados antes de fechar o escopo do projeto.
+</footer>
+
+<script>
+/* DATA_START */
+const DATA = {
+  updatedAt: "20/07/2026",
+  totalUniverso: "~92.500",
+  tamAmostra: 2500,
+  numSistemas: 58,
+  pctFuncPreenchida: 21,
+  pctSuporte: 56,
+  sistemaData: [
+    ["Folha (Cloud)", 510], ["Tributos (Cloud)", 443], ["Contabilidade (Cloud)", 344],
+    ["Educação", 154], ["Compras (Cloud)", 154], ["Contratos (Cloud)", 125],
+    ["eSocial", 82], ["Livro Eletrônico", 65], ["e-Nota Fly", 62], ["Professores", 58],
+    ["Procuradoria (Cloud)", 47], ["e-Nota (Cloud)", 47], ["Recursos Humanos (Cloud)", 40],
+    ["Fatura (Cloud)", 40], ["Saúde (Cloud)", 36]
+  ],
+  ufData: [["SC", 1933], ["MG", 286], ["PR", 169], ["SP", 102], ["RS", 5], ["PA", 1]],
+  resolutionData: [
+    ["Solucionado no suporte", 1399], ["Solucionado na filial", 419], ["Solucionado no parceiro", 333],
+    ["Solucionado na manutenção", 199], ["Desistência", 98], ["Duplicidade", 40],
+    ["Fora do escopo de atendimento", 11], ["Concluído", 1]
+  ],
+  municipios: [
+    ["Atibaia",102,4.08],["Lagoa Santa",93,3.72],["Varginha",80,3.2],["Divinópolis",69,2.76],
+    ["Lages",64,2.56],["Jaraguá do Sul",60,2.4],["Criciúma",59,2.36],["Joaçaba",56,2.24],
+    ["São João Batista",55,2.2],["São Miguel do Oeste",33,1.32],["Tubarão",31,1.24],
+    ["Juiz de Fora",30,1.2],["Ilhota",28,1.12],["Major Vieira",28,1.12],["Campos Novos",26,1.04],
+    ["Otacílio Costa",24,0.96],["Abdon Batista",23,0.92],["Correia Pinto",23,0.92],
+    ["Urussanga",23,0.92],["São Lourenço do Oeste",22,0.88],["Curitibanos",22,0.88],
+    ["Santa Cecília",22,0.88],["Água Doce",22,0.88],["Fazenda Rio Grande",21,0.84],["Schroeder",21,0.84]
+  ],
+  funcionalidades: [
+    ["APIs Integrações",286],["Nota de Despesa Extra",64],["Relatório de cálculo simulado",43],
+    ["Alterar vencimento da guia de pagamento",18],["Cadastros",16],
+    ["Relatório de Saldos das Contratações Por Organograma e Solicitação",9],["APIs",8],
+    ["Acesso ao sistema",7],["Acessibilidade",5],["ACP",4],["Relatório de Saldos das Contratações",4],
+    ["Conexão com Tributos",3],["Cadastro de Licenças",3],["Artefatos estaduais",3],
+    ["Cálculo da folha",3],["Emissão de DPS",3],["Declarar Serviço Prestado",2],
+    ["API",2],["Frontend",2],["Balancete de Verificação",2]
+  ],
+  temas: {
+    "Folha (Cloud)": ["folha","evento","férias","esocial","relatório","envio","pagamento","cálculo","integração"],
+    "Tributos (Cloud)": ["e-sfinge","iptu","envio","guia","relatório","dívida","validação","valor","lançamento"],
+    "Contabilidade (Cloud)": ["empenho","envio","encerramento","despesa extra","saldo","conta","pagamento","relatório"],
+    "Educação": ["aluno","turma","alunos","histórico","relatório","escolar","frequência","cadastro"],
+    "Compras (Cloud)": ["processo","tce","envio","dúvidas","pncp","compras","contrato"],
+    "Contratos (Cloud)": ["contrato","envio","aditivo","tce","solicitação","contratação","fornecimento"],
+    "eSocial": ["envio","e-social","evento","pagamento","folha","remuneração","fechamento"],
+    "Livro Eletrônico": ["guia","livro","declaração","nota","contribuinte","serviços","notas"]
+  },
+  temasCapacitacaoUpdatedAt: "20/07/2026",
+  temasCapacitacao: [
+    { nome: "Erros/bloqueios no envio de dados a órgãos de controle externo (TCE/e-Sfinge, SICONFI, SIOPS)", descricao: "Usuários travam no fechamento mensal/envio de folha, empenhos, contratos e processos licitatórios por causa de inconsistências (CON###) apontadas pela validação do TCE, muitas vezes sem entender o que corrigir ou por que a mesma crítica volta todo mês.", tipo: "cross-sistema", sistemas: ["Folha (Cloud)","Contabilidade (Cloud)","Compras (Cloud)","Contratos (Cloud)","Tributos (Cloud)"], evidencia: 45, exemplos: ["BTHSC-335861 - CON808 compatibilidade folha x contabilidade 0%","BTHSC-335617 - CON266 documentos obrigatórios faltantes no e-Sfinge","BTHSC-335336 - CON226 dívida fundada não encontrada (recorrente)"] },
+    { nome: "Falta de sincronização entre sistemas integrados (dado gerado em um módulo não reflete no outro)", descricao: "Lançamentos, guias e integrações entre Folha/Contábil, Compras/Contratos/Contábil, e-Nota/Tributos/Livro Eletrônico não se atualizam automaticamente, gerando divergência de saldo e retrabalho manual.", tipo: "cross-sistema", sistemas: ["Folha (Cloud)","Contabilidade (Cloud)","Compras (Cloud)","Contratos (Cloud)","Livro Eletrônico","e-Nota Fly","Tributos (Cloud)"], evidencia: 35, exemplos: ["BTHSC-335470 - Integração rescisão folha->contábil não gera lançamento","BTHSC-335606 - Guia gerada no e-nota não integra com tributos","BTHSC-334957 - Validação contratos x contábil diferença pós migração"] },
+    { nome: "Guias de imposto (ISS) duplicadas ou permanecendo em aberto após pagamento/cancelamento de nota", descricao: "Mesmo com o imposto quitado ou a nota cancelada, o sistema gera nova guia ou mantém o débito em aberto, exigindo cancelamento manual recorrente pelo suporte.", tipo: "cross-sistema", sistemas: ["Livro Eletrônico","e-Nota Fly","Tributos (Cloud)"], evidencia: 18, exemplos: ["BTHSC-334757 - Guia paga duplicada ao encerrar retificadora (recorrente)","BTHSC-335337 - Sistema não gera saldo automaticamente ao cancelar nota paga","BTHSC-335537 - Lançamento de ISS duplicado (pago + em aberto)"] },
+    { nome: "Erros de validação de leiaute/regra ao enviar eventos ao eSocial e divergência de valores calculados", descricao: "Envio de remuneração, admissão e afastamentos ao eSocial falha por campos obrigatórios (agente nocivo, categoria, dependente) ou traz valores diferentes dos calculados na Folha.", tipo: "cross-sistema", sistemas: ["eSocial","Folha (Cloud)"], evidencia: 20, exemplos: ["PB-5581 - Valores incondizentes entre Folha e JSON enviado ao eSocial","BTHSC-334371 - Grupo 'Grau de Exposição a Agentes Nocivos' obrigatório","BTHSC-333935 - CPF do dependente inválido ao enviar pagamento"] },
+    { nome: "Falha na Ferramenta de Assinatura Digital Betha bloqueando envios obrigatórios", descricao: "A ferramenta de assinatura usada para autenticar envios ao eSocial/EFD-Reinf falha ou fica fora do ar, impedindo o cumprimento de prazos legais.", tipo: "cross-sistema", sistemas: ["eSocial","Folha (Cloud)"], evidencia: 6, exemplos: ["BTHSC-335181 - Falha na Ferramenta de Assinatura bloqueia envio EFD-Reinf","BTHSC-335239 - Não consegue usar Assinador Betha","BTHSC-334796 - Ferramenta de Assinatura fora do ar bloqueia EFD-Reinf"] },
+    { nome: "Falhas no fluxo de planejamento de aula e aprovação de professores (Educação/Professores)", descricao: "Planejamentos de aula ficam travados em 'aguardando análise', duplicam ao editar ou somem do sistema, e o registro de frequência/aula ministrada não bate com o lançado pelo professor.", tipo: "cross-sistema", sistemas: ["Educação","Professores"], evidencia: 18, exemplos: ["BTHSC-333743 - Planejamento travado em 'aguardando análise'","BTHSC-334970 - Planejamento duplicando ao editar","BTHSC-334795 - Aulas ministradas embaralhadas vs planejamento"] },
+    { nome: "Problemas de acesso/login (senha, confirmação por e-mail, autenticação em duas etapas)", descricao: "Professores e usuários da Educação relatam não conseguir entrar no sistema por senha incorreta, demora no código de confirmação por e-mail ou exigência de 2FA.", tipo: "cross-sistema", sistemas: ["Educação","Professores"], evidencia: 8, exemplos: ["BTHSC-335284 - Código de confirmação por e-mail demora, login expira","BTHSC-334845 - Professora não acessa sistema (senha incorreta)","BTHSC-332286 - Login com 2FA obrigatório - quer desabilitar"] },
+    { nome: "Dificuldade/erro ao transferir vencedor ou titularidade de contrato/ata", descricao: "Usuários não sabem ou encontram erro ao transferir o fornecedor vencedor de uma ata/contrato (troca de CNPJ por cisão, assunção, etc.), processo pouco intuitivo.", tipo: "cross-sistema", sistemas: ["Compras (Cloud)","Contratos (Cloud)"], evidencia: 9, exemplos: ["BTHSC-335097 - Problemas ao transferir vencedor","BTHSC-335452 - Ajuda com troca de titularidade em contrato (cisão CNPJ)","BTHSC-334588 - Ata duplicada gera contratação com saldo zerado"] },
+    { nome: "Inconsistências herdadas da migração de dados para o Cloud", descricao: "Cadastros, saldos de contrato e parcelamentos migrados do sistema legado (Desktop) para o Cloud aparecem incompletos, duplicados ou com contagem errada.", tipo: "cross-sistema", sistemas: ["Tributos (Cloud)","Contratos (Cloud)","Contabilidade (Cloud)"], evidencia: 10, exemplos: ["PB-8344 - Logradouros e bairros não migrados do Desktop para Cloud","BTHSC-335533 - Parcelamento com contagem de parcela divergente pós migração","BTHSC-334957 - Validação contratos x contábil diferença pós migração"] },
+    { nome: "Necessidade explícita de treinamento em funcionalidades pouco intuitivas", descricao: "Em vários chamados o próprio usuário pede treinamento ou repete a mesma dúvida conceitual, indicando lacuna de capacitação e não bug.", tipo: "cross-sistema", sistemas: ["eSocial","e-Nota Fly","Livro Eletrônico"], evidencia: 14, exemplos: ["BTHSC-332579 - Solicita treinamento sobre emissão de NF / IBS-CBS","BTHSC-335177 - Usuário relata dificuldades e falta de treinamento no eSocial","BTHSC-334966 - Como liberar 'gerar declarações por documento'"] },
+    { nome: "Dúvidas e erros em cálculo de eventos de folha (férias, rescisão, gratificações)", descricao: "Maior tema específico da Folha: proporcionalidade de eventos em férias/rescisão, 1/3 constitucional, gratificações que deveriam ou não replicar em férias.", tipo: "especifico", sistemas: ["Folha (Cloud)"], evidencia: 22, exemplos: ["BTHSC-335746 - Cálculo de férias errado estagiário (1/3 pago a maior)","BTHSC-335729 - Evento 272 não proporcional em férias/abono pecuniário","BTHSC-335335 - Evento gratificação não replicado em férias"] },
+    { nome: "Bug recorrente na Lista de Espera Online exigindo zoneamento indevidamente", descricao: "Mesmo com 'utiliza zoneamento' desabilitado na configuração, o portal público trava a inscrição pedindo estabelecimento dentro do zoneamento.", tipo: "especifico", sistemas: ["Educação"], evidencia: 6, exemplos: ["BTHSC-334865 - Lista de espera - exigência indevida de zoneamento (detalhado)","BTHSC-334701 - Pedindo informação de Zoneamento","BTHSC-334670 - Não está sendo possível dar continuidade na lista de espera"] },
+    { nome: "Dificuldades com despesa extra e arrecadação extraorçamentária", descricao: "Usuários da Contabilidade têm dificuldade para gerar, localizar a origem ou desbloquear despesas extraorçamentárias e escriturações relacionadas.", tipo: "especifico", sistemas: ["Contabilidade (Cloud)"], evidencia: 7, exemplos: ["BTHSC-335648 - Desabilitar crítica despesa extra","BTHSC-335418 - Dificuldade em localizar origem para despesa extra","BTHSC-335156 - Desbloqueio de despesa não reflete no compras"] },
+    { nome: "Confusão recorrente sobre a função 'Gerar declarações por documento'", descricao: "Múltiplos contribuintes e prefeituras relatam que a aba para gerar boletos de ISS por documento/fonte de recurso não aparece mesmo após liberação administrativa.", tipo: "especifico", sistemas: ["Livro Eletrônico"], evidencia: 7, exemplos: ["BTHSC-334966 - Como liberar 'gerar declarações por documento'","BTHSC-334513 - 'Gerar declarações por documento' não aparece após habilitar","BTHSC-334414 - Erro conforme solicitado via e-mail sobre a mesma aba"] },
+    { nome: "Controle de saldo de Ata de Registro de Preços", descricao: "Usuários de Compras enfrentam erros ou dúvidas ao usar o saldo remanescente de uma ata (transferência de vencedor, multientidade, saldo zerado indevidamente).", tipo: "especifico", sistemas: ["Compras (Cloud)"], evidencia: 5, exemplos: ["BTHSC-335702 - Não consegue usar saldo da ATA (multientidade)","BTHSC-334648 - Erro controle de saldo da ata","BTHSC-334588 - Ata duplicada gera contratação com saldo zerado"] },
+    { nome: "Cálculo/retenção incorreta de PIS/COFINS/CSLL/IRRF na emissão de NFS-e", descricao: "Prestadores relatam que retenções federais configuradas não são deduzidas corretamente do valor líquido da nota no e-Nota Fly.", tipo: "especifico", sistemas: ["e-Nota Fly"], evidencia: 7, exemplos: ["BTHSC-334760 - Retenção PIS/COFINS/CSLL não deduzida do valor líquido","BTHSC-333173 - PIS/COFINS calculado mas não retido no valor líquido","BTHSC-332326 - Dúvidas de preenchimento retenção PIS/COFINS"] },
+    { nome: "Erros em scripts de integração com sistemas de terceiros e módulos internos (Tributos)", descricao: "Scripts de integração do Tributos com o Cidadão Web, módulo contábil e sistemas parceiros falham com erros técnicos, indicando fragilidade nas integrações de retaguarda.", tipo: "especifico", sistemas: ["Tributos (Cloud)"], evidencia: 6, exemplos: ["PB-8178 - Script CW Débitos não sobe lançamentos ao Cidadão Web","PB-7274 - Falha na integração contábil - script não encontrado","PB-5902 - Erro integração - FK pessoas_enderecos não encontrada"] }
+  ]
+};
+/* DATA_END */
+
+const colors = ["#f0704a","#4a9df0","#6fc98a","#d0a23f","#a374d6","#e0619f","#43c9c0","#e8c14e","#6a8dff","#e07a5f","#8fbf6c","#5aa9e6","#ce9b5f","#c76bd9","#4fb9a1"];
+
+function render(d) {
+  document.getElementById('updatedAt').textContent = 'Última atualização: ' + d.updatedAt;
+  document.getElementById('totalUniverso').textContent = d.totalUniverso;
+  document.getElementById('tamAmostra').textContent = d.tamAmostra.toLocaleString('pt-BR');
+  document.getElementById('pctFuncPreenchida').textContent = d.pctFuncPreenchida;
+  document.getElementById('kpiUniverso').textContent = d.totalUniverso;
+  document.getElementById('kpiAmostra').textContent = d.tamAmostra.toLocaleString('pt-BR');
+  document.getElementById('kpiSistemas').textContent = d.numSistemas;
+  document.getElementById('kpiFunc').textContent = d.pctFuncPreenchida + '%';
+  document.getElementById('kpiSuporte').textContent = d.pctSuporte + '%';
+
+  new Chart(document.getElementById('chartSistema'), {
+    type: 'bar',
+    data: { labels: d.sistemaData.map(x => x[0]), datasets: [{ data: d.sistemaData.map(x => x[1]), backgroundColor: colors }] },
+    options: {
+      responsive: true, maintainAspectRatio: false,
+      indexAxis: 'y',
+      plugins: { legend: { display: false } },
+      scales: {
+        x: { grid: { color: '#f0f1f3' }, ticks: { color: '#6b7280' } },
+        y: { grid: { display: false }, ticks: { color: '#33425f', font: { size: 11 } } }
+      }
+    }
+  });
+
+  new Chart(document.getElementById('chartUF'), {
+    type: 'bar',
+    data: { labels: d.ufData.map(x => x[0]), datasets: [{ data: d.ufData.map(x => x[1]), backgroundColor: ["#4a9df0","#f0704a","#6fc98a","#d0a23f","#a374d6","#e0619f"] } ] },
+    options: {
+      responsive: true, maintainAspectRatio: false,
+      indexAxis: 'y',
+      plugins: { legend: { display: false } },
+      scales: {
+        x: { grid: { color: '#f0f1f3' }, ticks: { color: '#6b7280' } },
+        y: { grid: { display: false }, ticks: { color: '#33425f', font: { size: 11.5 } } }
+      }
+    }
+  });
+
+  new Chart(document.getElementById('chartResolution'), {
+    type: 'doughnut',
+    data: { labels: d.resolutionData.map(x => x[0]), datasets: [{ data: d.resolutionData.map(x => x[1]), backgroundColor: colors }] },
+    options: {
+      responsive: true, maintainAspectRatio: false,
+      plugins: { legend: { position: 'right', labels: { color: '#33425f', font: { size: 11 }, boxWidth: 12 } } }
+    }
+  });
+
+  const tblMun = document.getElementById('tblMunicipios');
+  d.municipios.forEach((m, i) => { tblMun.innerHTML += `<tr><td>${i+1}</td><td>${m[0]}</td><td class="num">${m[1]}</td><td class="num">${m[2]}%</td></tr>`; });
+
+  const tblFunc = document.getElementById('tblFuncionalidade');
+  d.funcionalidades.forEach((f, i) => { tblFunc.innerHTML += `<tr><td>${i+1}</td><td>${f[0]}</td><td class="num">${f[1]}</td></tr>`; });
+
+  const themeGrid = document.getElementById('themeGrid');
+  Object.entries(d.temas).forEach(([sistema, palavras]) => {
+    themeGrid.innerHTML += `<div class="theme-card"><h3>${sistema}</h3><div class="tag-cloud">${palavras.map(p => `<span class="word">${p}</span>`).join('')}</div></div>`;
+  });
+
+  if (Array.isArray(d.temasCapacitacao)) {
+    const crossEl = document.getElementById('temasCross');
+    const espEl = document.getElementById('temasEspecificos');
+    function temaCardHtml(t) {
+      const isCross = t.tipo === 'cross-sistema';
+      return `
+        <div class="tema-card ${isCross ? 'cross' : 'especifico'}">
+          <div class="tema-head">
+            <div class="tema-nome">${t.nome}</div>
+            <div class="tema-badge ${isCross ? 'cross' : 'especifico'}">${isCross ? 'cross-sistema' : 'específico'}</div>
+          </div>
+          <div class="tema-desc">${t.descricao}</div>
+          <div class="tema-sistemas">${t.sistemas.map(s => `<span class="sis-chip">${s}</span>`).join('')}</div>
+          <div class="tema-evid">~${t.evidencia} chamados na amostra qualitativa</div>
+          <div class="tema-exemplos"><ul>${t.exemplos.map(e => `<li>${e}</li>`).join('')}</ul></div>
+        </div>`;
+    }
+    d.temasCapacitacao.filter(t => t.tipo === 'cross-sistema').forEach(t => { crossEl.innerHTML += temaCardHtml(t); });
+    d.temasCapacitacao.filter(t => t.tipo !== 'cross-sistema').forEach(t => { espEl.innerHTML += temaCardHtml(t); });
+  }
+}
+
+render(DATA);
+</script>
+
+</body>
+</html>
